@@ -20,7 +20,7 @@ which is what the `SKILL.md` frontmatter records as
 | `SKILL.md`, `skill-card.md`, `references/`, `evals/`, this `README.md` | dual **CC-BY-4.0 AND Apache-2.0**. Full Creative Commons Attribution 4.0 International text: [`LICENSE-CC-BY-4.0`](./LICENSE-CC-BY-4.0). |
 
 This directory is designed to be copied out standalone into an agent skills
-directory, so both licence texts and the [`NOTICE`](./NOTICE) attribution
+directory, so both license texts and the [`NOTICE`](./NOTICE) attribution
 travel with it rather than being reachable only from the repository root.
 
 Note that the repository root `README.md` describes this project as
