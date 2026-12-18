@@ -5,7 +5,11 @@ description: >-
   extract per-object 3D Gaussian Splat assets (`gaussians.ply`) from
   AV NCore V4 clips or masked single images via SparseViewDiT +
   TokenGS, optionally producing `metadata.yaml` for NuRec object
-  insertion. Do NOT use for full-scene reconstruction (use the `nurec`
+  insertion. Also covers validating the host environment
+  (`scripts/validate_setup.py`), optional benchmark evaluation (PSNR /
+  LPIPS / SSIM), troubleshooting, and teardown of an install with
+  user-confirmed cleanup. Do NOT use for full-scene
+  reconstruction (use the `nurec`
   skills), or for maskless inputs outside the bundled segmentation
   model's classes (masks for AV objects can be generated with
   `image_segment`).
