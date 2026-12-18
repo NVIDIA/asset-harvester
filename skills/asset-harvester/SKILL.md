@@ -129,14 +129,14 @@ and `AH_tokengs_lifting.safetensors` (TokenGS).
   `--offload`) when VRAM < ~16 GB. It offloads the diffusion models while
   lifting runs, so it lowers the lifting peak only; it is a no-op with
   `--skip_gs_lifting`.
-- **HF_TOKEN** — HuggingFace access token. **Not** required for the
+- **HF_TOKEN** — HuggingFace token for gated downloads. **Not** required for the
   `nvidia/asset-harvester` checkpoints, which are public. Required,
   together with accepting the dataset licence, for the gated
   `PhysicalAI-Autonomous-Vehicles-NCore` dataset, and for the optional
   DINOv3, Llama Guard and SAM 3D Body models — DINOv3 needs manual
   approval and its absence aborts `benchmark/install.sh` outright (obtain at
-  <https://huggingface.co/settings/tokens>). A cached `hf auth login`
-  works in place of the environment variable.
+  <https://huggingface.co/settings/tokens>). Logging in once with
+  `hf auth login` works in place of the environment variable.
 
 ## Instructions
 
