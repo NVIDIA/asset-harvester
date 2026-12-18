@@ -4,6 +4,24 @@ Reference detail moved out of `SKILL.md`. The headline steps live in
 the parent skill's `## Instructions`; everything below is the long
 form.
 
+## Requirements
+
+Long form of the `compatibility` field in `SKILL.md`:
+
+- Linux + conda (Miniconda/Miniforge).
+- Host Python >= 3.10, needed only to run `scripts/validate_setup.py`;
+  `setup.sh` builds its own 3.10 env.
+- NVIDIA driver >= 570 (CUDA 12.8). The CUDA toolkit 12.8 is installed
+  by `setup.sh`.
+- GCC 10-13 is advisory; `setup.sh` selects its own compiler.
+- ~16 GB GPU VRAM. `--offload_model_to_cpu` lowers the lifting-stage
+  peak only.
+- The `nvidia/asset-harvester` checkpoints are public. HF_TOKEN plus
+  license acceptance is needed only for gated resources: the NCore
+  dataset, and the optional DINOv3, Llama Guard and SAM 3D Body models.
+- Egress to github.com, huggingface.co, pypi.org, download.pytorch.org,
+  and the configured conda channels.
+
 ## One-shot install (recommended, ~20 min)
 
 Resolve the checkout explicitly. Do not rely on the current directory: the

@@ -16,17 +16,12 @@ tools:
   - Write
 license: CC-BY-4.0 AND Apache-2.0
 compatibility: >-
-  Linux + conda (Miniconda/Miniforge), host Python >= 3.10 to run
-  `scripts/validate_setup.py` (setup.sh builds its own 3.10 env),
-  NVIDIA driver >= 570 (CUDA
-  12.8), GCC 10-13 (advisory; setup.sh selects its own compiler),
-  CUDA toolkit 12.8 (installed by setup.sh), ~16
-  GB GPU VRAM (`--offload_model_to_cpu` lowers the lifting-stage peak only). The
-  `nvidia/asset-harvester` checkpoints are public; HF_TOKEN plus
-  license acceptance is needed only for gated resources: the NCore
-  dataset, and the optional DINOv3, Llama Guard and SAM 3D Body models. Egress to
-  github.com, huggingface.co, pypi.org, download.pytorch.org, and
-  the configured conda channels.
+  Linux + conda (Miniconda/Miniforge), host Python >= 3.10, NVIDIA
+  driver >= 570 (CUDA 12.8), GCC 10-13 (advisory), ~16 GB GPU VRAM.
+  HF_TOKEN only for gated resources (NCore dataset; optional DINOv3,
+  Llama Guard, SAM 3D Body). Egress to github.com, huggingface.co,
+  pypi.org, download.pytorch.org and the configured conda channels.
+  Details in `references/installation.md`.
 dependencies:
   - bash
   - conda
