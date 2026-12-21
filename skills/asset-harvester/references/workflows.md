@@ -97,15 +97,12 @@ python3 run_inference.py \
 Two steps: parsing → diffusion+lifting. See
 [`end-to-end-ncore.md`](end-to-end-ncore.md) for the full
 walkthrough (sample-data download, argument matrices, optional
-benchmark, NuRec handoff). Condensed form:
+benchmark, NuRec handoff). The condensed form below uses the sample
+clip that
+[step 1 of `end-to-end-ncore.md`](end-to-end-ncore.md#1-optional-pull-a-sample-clip)
+downloads into `./ncore-clips` (gated dataset):
 
 ```bash
-# (optional) pull a sample clip
-hf download nvidia/PhysicalAI-Autonomous-Vehicles-NCore \
-    --repo-type dataset \
-    --local-dir ./ncore-clips \
-    --include 'clips/02a6f330-5ab0-4e92-99d4-d19e406952f4/*'
-
 # 1. NCore V4 clip → per-track object crops
 bash scripts/run_ncore_parser.sh \
     --component-store "ncore-clips/clips/02a6f330-5ab0-4e92-99d4-d19e406952f4/pai_02a6f330-5ab0-4e92-99d4-d19e406952f4.json"
