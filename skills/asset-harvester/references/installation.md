@@ -29,6 +29,7 @@ skill's own instructions leave you in `skills/asset-harvester/`, where a
 bare `git clone` would nest a second repository.
 
 ```bash
+# Install Asset Harvester: clone or reuse the checkout, then run setup.sh
 AH_DIR=                       # FILL IN: where the checkout is, or should go
 : "${AH_DIR:?set AH_DIR}"
 
@@ -74,6 +75,7 @@ Preinstall `gsplat` at the pinned commit **before** the editable
 install — otherwise pip will resolve a wheel with the wrong CUDA ABI:
 
 ```bash
+# Manual install of Asset Harvester and its pinned dependencies
 pip install --extra-index-url https://download.pytorch.org/whl/cu128 \
     torch==2.10.0 torchvision
 pip install --no-cache-dir --no-build-isolation \
@@ -85,6 +87,7 @@ pip install --extra-index-url https://download.pytorch.org/whl/cu128 \
 Sanity check the CUDA extension:
 
 ```bash
+# Install validation: the gsplat CUDA extension that Gaussian lifting needs
 python -c "from gsplat.cuda._backend import _C; print('gsplat CUDA ready')"
 ```
 
@@ -94,6 +97,7 @@ The `nvidia/asset-harvester` repo is public — this downloads anonymously,
 no login required:
 
 ```bash
+# Download the four Asset Harvester checkpoints (public repo)
 pip install "huggingface_hub[cli]"
 hf download nvidia/asset-harvester --local-dir checkpoints
 ```
@@ -104,7 +108,9 @@ SAM 3D Body — each of which also needs its licence accepted on its own
 HuggingFace page first:
 
 ```bash
-hf auth login                 # paste token from https://huggingface.co/settings/tokens
+# Only before downloading a gated resource listed above; the user enters
+# their own token at the prompt (from https://huggingface.co/settings/tokens)
+hf auth login
 ```
 
 Result:
@@ -121,21 +127,16 @@ checkpoints/
 
 **Always verify prerequisites by running
 [`scripts/validate_setup.py`](../scripts/validate_setup.py); never by
-writing ad-hoc bash that interpolates `HF_TOKEN` values.** The common
-one-liner
+writing ad-hoc bash that interpolates `HF_TOKEN` values.** A common
+one-liner combines `${HF_TOKEN:+yes}` with `${HF_TOKEN:-no}`; it leaks
+the token, because `${VAR:-no}` falls back to "no" only when `VAR` is
+empty — when set it expands to the value itself. Do not run it. If you
+need a check outside the validator, use a length-only check, which never
+echoes the value:
 
 ```bash
-# BAD — leaks the secret to the terminal when the variable is set
-echo "HF_TOKEN: ${HF_TOKEN:+yes}${HF_TOKEN:-no}"
-```
-
-prints `yes<token-value>` whenever `HF_TOKEN` is set, because
-`${VAR:-no}` only falls back to "no" when `VAR` is empty — when set
-it expands to `$VAR`. Use a length-only check, which never echoes
-the value:
-
-```bash
-# OK — prints "set (N chars)" or "missing", never the value
+# Setup validation: is HF_TOKEN set? Prints "set (N chars)" or "missing",
+# never the value
 test -n "$HF_TOKEN" && echo "HF_TOKEN: set (${#HF_TOKEN} chars)" || echo "HF_TOKEN: missing"
 ```
 

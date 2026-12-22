@@ -18,6 +18,7 @@ AV dataset licence on its HuggingFace page, then `hf auth login` (or set
 `HF_TOKEN`). Without that this download returns 401.
 
 ```bash
+# Input for steps 2, 3 and 5: one gated NCore V4 sample clip into ./ncore-clips
 hf download nvidia/PhysicalAI-Autonomous-Vehicles-NCore \
     --repo-type dataset \
     --local-dir ./ncore-clips \
@@ -32,6 +33,7 @@ pipeline, install and run
 ## 2. NCore parsing — clip → per-track object crops
 
 ```bash
+# Asset Harvester's NCore parser: object crops that step 3 turns into gaussians.ply
 bash scripts/run_ncore_parser.sh \
     --component-store "ncore-clips/clips/02a6f330-5ab0-4e92-99d4-d19e406952f4/pai_02a6f330-5ab0-4e92-99d4-d19e406952f4.json"
 ```
@@ -41,6 +43,7 @@ including a `sample_paths.json` manifest used by step 3. To focus on
 specific cameras or tracks:
 
 ```bash
+# Same parsing step, limited to chosen cameras and tracks
 bash scripts/run_ncore_parser.sh \
     --component-store "ncore-clips/clips/.../pai_....json" \
     --camera-ids camera_front_wide_120fov,camera_cross_left_120fov \
@@ -50,6 +53,7 @@ bash scripts/run_ncore_parser.sh \
 ## 3. Multiview diffusion + Gaussian lifting
 
 ```bash
+# Extract gaussians.ply per parsed track (SparseViewDiT + TokenGS)
 bash run.sh \
     --data-root ./outputs/ncore_parser \
     --output-dir ./outputs/ncore_harvest
@@ -77,6 +81,7 @@ Because `benchmark/install.sh` requires `transformers>=4.56.0` while
 the main env pins `transformers==4.48.3`, clone the env:
 
 ```bash
+# Optional benchmark: separate env, because of the transformers pin conflict
 conda create --name av-object-benchmark --clone asset-harvester
 conda activate av-object-benchmark
 bash benchmark/install.sh
@@ -108,6 +113,7 @@ Run the benchmark against data that ships reserved views, such as the
 released benchmark dataset below:
 
 ```bash
+# Optional benchmark: PSNR / LPIPS / SSIM of an Asset Harvester run
 BENCHMARK_RUN_OUTPUT=                               # FILL IN
 : "${BENCHMARK_RUN_OUTPUT:?set BENCHMARK_RUN_OUTPUT}"
 
@@ -131,6 +137,7 @@ for held-out evaluation.
 ### 5a. Orient Gaussians
 
 ```bash
+# NuRec handoff, part 1: rotate the extracted Gaussians into NuRec's frame
 python -m asset_harvester.utils.orient_gaussians_for_nurec \
     --input-dir ./outputs/ncore_harvest \
     --output-dir ./outputs/ncore_harvest_nurec
@@ -142,6 +149,7 @@ Use `--in-place` to mutate the existing directory instead of copying.
 ### 5b. Emit `metadata.yaml`
 
 ```bash
+# NuRec handoff, part 2: write metadata.yaml for NuRec object insertion
 python asset_harvester/utils/generate_external_assets_metadata.py \
     --input-dir ./outputs/ncore_harvest_nurec
 ```

@@ -35,14 +35,22 @@ the install steps leave you *inside* the checkout, so a relative
 `./asset-harvester` will not resolve from there.
 
 ```bash
+# Teardown of an Asset Harvester install. Run only when the user asks for
+# it. It fixes ownership (step 1), removes only the conda envs you list
+# (step 2) and the package caches (step 8), and only lists the other paths.
 # 0. Resolve and sanity-check the checkout, then step outside it
 AH_CHECKOUT=$(cd /path/to/asset-harvester && pwd)   # adjust to your clone
 test -f "$AH_CHECKOUT/run_inference.py" || { echo "not an Asset Harvester checkout: $AH_CHECKOUT"; return 2>/dev/null || exit 1; }
 cd "$AH_CHECKOUT/.."
 
 # 1. Only if a container or another user left root-owned files behind, take
-#    ownership of exactly those entries. Do not chown -R the whole tree: that
-#    would also seize files belonging to collaborators.
+#    ownership of exactly those entries so the user can remove them later.
+#    The root find scans the whole checkout but passes only root-owned entries
+#    to chown. -xdev stops descent into other filesystems (a mount point itself
+#    is still selected), and chown -h changes a symlink, not its target.
+#    Check the checkout path and any mounts inside it before running this. Do
+#    not chown -R the whole tree: that would also seize files belonging to
+#    collaborators.
 if sudo find "$AH_CHECKOUT" -xdev -user root -print -quit | grep -q .; then
     sudo find "$AH_CHECKOUT" -xdev -user root -exec chown -h -- "$(id -u):$(id -g)" {} +
 fi
@@ -103,6 +111,7 @@ unless the user added them to `AH_SHARED_PATHS`.
 Verify:
 
 ```bash
+# Teardown verification: report anything still present
 for env in "${AH_ENVS[@]:-}"; do
     [ -n "$env" ] || continue
     conda env list | grep -qE "^${env}\\s" && echo "still present: $env"

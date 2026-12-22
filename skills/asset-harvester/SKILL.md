@@ -1,18 +1,21 @@
 ---
 name: asset-harvester
 description: >-
-  Use to install and run NVIDIA Asset Harvester (Apache-2.0) to
+  Use to install and run NVIDIA Asset Harvester to
   extract per-object 3D Gaussian Splat assets (`gaussians.ply`) from
   AV NCore V4 clips or masked single images via SparseViewDiT +
   TokenGS, optionally producing `metadata.yaml` for NuRec object
-  insertion. Also covers validating the host environment
-  (`scripts/validate_setup.py`), optional benchmark evaluation (PSNR /
-  LPIPS / SSIM), troubleshooting, and teardown of an install with
-  user-confirmed cleanup. Do NOT use for full-scene
-  reconstruction (use the `nurec`
-  skills), or for maskless inputs outside the bundled segmentation
-  model's classes (masks for AV objects can be generated with
-  `image_segment`).
+  insertion. Steps: host validation (`scripts/validate_setup.py`; an
+  `HF_TOKEN` check that never prints it); install and
+  checkpoint download, with `hf auth login` only for gated HF
+  resources; NCore sample-clip download and parsing; masks via
+  `image_segment`; inference; NuRec orientation and metadata; optional
+  PSNR / LPIPS / SSIM benchmark; troubleshooting;
+  and teardown, which may reclaim root-owned files with `sudo chown`,
+  removes listed conda envs and caches, and deletes other paths after
+  user confirmation. Do NOT
+  use for full-scene reconstruction (use the `nurec` skills), or for
+  maskless inputs outside the bundled segmentation model's classes.
 version: "0.1.1"
 tools:
   - Shell
@@ -204,7 +207,7 @@ isolation.
 ### Example 1 — Smoke-test the install with bundled samples
 
 ```bash
-# from skills/asset-harvester/
+# Step 1, host validation, from skills/asset-harvester/
 python3 scripts/validate_setup.py
 ```
 
@@ -212,6 +215,7 @@ Then, in the Asset Harvester checkout, after `bash setup.sh` and
 `conda activate asset-harvester`:
 
 ```bash
+# Workflow Q: extract gaussians.ply from the bundled samples
 python3 run_inference.py \
     --diffusion_checkpoint checkpoints/AH_multiview_diffusion.safetensors \
     --lifting_checkpoint   checkpoints/AH_tokengs_lifting.safetensors \
@@ -228,6 +232,7 @@ The bundled `data_samples/OOD_images/` already contains tracked `mask.png`
 files, and `image_segment` overwrites masks in place. Segment into a copy:
 
 ```bash
+# Workflow S: mask a staging copy, then extract gaussians.ply
 STAGING=                                 # FILL IN: a staging dir, not data_samples/
 : "${STAGING:?set STAGING}"
 cp -r data_samples/OOD_images/. "$STAGING"/
@@ -249,6 +254,7 @@ See Workflow S in
 ### Example 3 — NCore V4 clip → NuRec-ready external assets
 
 ```bash
+# Workflow N: NCore clip → gaussians.ply per track → NuRec metadata.yaml.
 # Assign real values first. Never paste angle-bracket placeholders into a
 # shell: bash reads them as redirections, so depending on position they either
 # fail to parse outright or silently redirect instead of passing an argument.

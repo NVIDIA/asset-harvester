@@ -1,7 +1,8 @@
 # Asset Harvester — Inference workflows
 
 Three runnable workflows. The single-line summary lives in
-`SKILL.md`; the full commands live here.
+`SKILL.md`. This file holds the commands for Workflows Q and S and links
+to the full Workflow N walkthrough.
 
 > **Run every command in this file from the Asset Harvester repository
 > root, with the `asset-harvester` conda env active.** The skill directory's
@@ -15,6 +16,7 @@ exercises the multiview-diffusion + lifting path (no parsing, no
 camera estimation — intrinsics are pre-rectified).
 
 ```bash
+# Workflow Q: extract gaussians.ply from the bundled samples
 export DATA_ROOT=data_samples/rectified_AV_objects/
 export CHECKPOINT_MV=checkpoints/AH_multiview_diffusion.safetensors
 export CHECKPOINT_GS=checkpoints/AH_tokengs_lifting.safetensors
@@ -59,6 +61,7 @@ where the intended object dominates the frame, and inspect the resulting
 > run against that.
 
 ```bash
+# Workflow S, part 1: generate mask.png for each frame.jpeg
 export CHECKPOINT_SEG=checkpoints/AH_object_seg_jit.pt
 
 # A fresh staging tree - NOT data_samples/OOD_images, whose masks are tracked.
@@ -76,6 +79,7 @@ Then run inference with the built-in camera estimator (no calibration
 needed):
 
 ```bash
+# Workflow S, part 2: extract gaussians.ply from each masked image.
 # Same IMAGE_ROOT you segmented into above — not data_samples/, whose masks
 # are tracked and must not be overwritten.
 : "${IMAGE_ROOT:?set IMAGE_ROOT (the staging dir used for segmentation)}"
@@ -94,24 +98,20 @@ python3 run_inference.py \
 
 ## Workflow N — End-to-end on NCore V4 driving logs
 
-Two steps: parsing → diffusion+lifting. See
-[`end-to-end-ncore.md`](end-to-end-ncore.md) for the full
-walkthrough (sample-data download, argument matrices, optional
-benchmark, NuRec handoff). The condensed form below uses the sample
-clip that
-[step 1 of `end-to-end-ncore.md`](end-to-end-ncore.md#1-optional-pull-a-sample-clip)
-downloads into `./ncore-clips` (gated dataset):
+Two steps: parsing → diffusion+lifting. The commands live in
+[`end-to-end-ncore.md`](end-to-end-ncore.md), which also covers the
+sample-data download, argument matrices, optional benchmark and NuRec
+handoff:
 
-```bash
-# 1. NCore V4 clip → per-track object crops
-bash scripts/run_ncore_parser.sh \
-    --component-store "ncore-clips/clips/02a6f330-5ab0-4e92-99d4-d19e406952f4/pai_02a6f330-5ab0-4e92-99d4-d19e406952f4.json"
-
-# 2. Multiview diffusion + Gaussian lifting
-bash run.sh \
-    --data-root ./outputs/ncore_parser \
-    --output-dir ./outputs/ncore_harvest
-```
+1. [NCore parsing](end-to-end-ncore.md#2-ncore-parsing--clip--per-track-object-crops):
+   `scripts/run_ncore_parser.sh` turns a clip (for example the sample
+   clip that
+   [step 1](end-to-end-ncore.md#1-optional-pull-a-sample-clip)
+   downloads into `./ncore-clips`) into per-track object crops under
+   `outputs/ncore_parser/`.
+2. [Multiview diffusion + Gaussian lifting](end-to-end-ncore.md#3-multiview-diffusion--gaussian-lifting):
+   `run.sh --data-root ./outputs/ncore_parser` writes one
+   `gaussians.ply` per track.
 
 ## Configuration matrix (most common flags)
 
