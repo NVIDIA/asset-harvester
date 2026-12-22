@@ -1,14 +1,21 @@
 ---
 name: asset-harvester
 description: >-
-  Use to install and run NVIDIA Asset Harvester (Apache-2.0) to
+  Use to install and run NVIDIA Asset Harvester to
   extract per-object 3D Gaussian Splat assets (`gaussians.ply`) from
   AV NCore V4 clips or masked single images via SparseViewDiT +
   TokenGS, optionally producing `metadata.yaml` for NuRec object
-  insertion. Do NOT use for full-scene reconstruction (use the `nurec`
-  skills), or for maskless inputs outside the bundled segmentation
-  model's classes (masks for AV objects can be generated with
-  `image_segment`).
+  insertion. Steps: host validation (`scripts/validate_setup.py`; an
+  `HF_TOKEN` check that never prints it); install and
+  checkpoint download, with `hf auth login` only for gated HF
+  resources; NCore sample-clip download and parsing; masks via
+  `image_segment`; inference; NuRec orientation and metadata; optional
+  PSNR / LPIPS / SSIM benchmark; troubleshooting;
+  and teardown, which may reclaim root-owned files with `sudo chown`,
+  removes listed conda envs and caches, and deletes other paths after
+  user confirmation. Do NOT
+  use for full-scene reconstruction (use the `nurec` skills), or for
+  maskless inputs outside the bundled segmentation model's classes.
 version: "0.1.1"
 tools:
   - Shell
@@ -16,17 +23,12 @@ tools:
   - Write
 license: CC-BY-4.0 AND Apache-2.0
 compatibility: >-
-  Linux + conda (Miniconda/Miniforge), host Python >= 3.10 to run
-  `scripts/validate_setup.py` (setup.sh builds its own 3.10 env),
-  NVIDIA driver >= 570 (CUDA
-  12.8), GCC 10-13 (advisory; setup.sh selects its own compiler),
-  CUDA toolkit 12.8 (installed by setup.sh), ~16
-  GB GPU VRAM (`--offload_model_to_cpu` lowers the lifting-stage peak only). The
-  `nvidia/asset-harvester` checkpoints are public; HF_TOKEN plus
-  license acceptance is needed only for gated resources: the NCore
-  dataset, and the optional DINOv3, Llama Guard and SAM 3D Body models. Egress to
-  github.com, huggingface.co, pypi.org, download.pytorch.org, and
-  the configured conda channels.
+  Linux + conda (Miniconda/Miniforge), host Python >= 3.10, NVIDIA
+  driver >= 570 (CUDA 12.8), GCC 10-13 (advisory), ~16 GB GPU VRAM.
+  HF_TOKEN only for gated resources (NCore dataset; optional DINOv3,
+  Llama Guard, SAM 3D Body). Egress to github.com, huggingface.co,
+  pypi.org, download.pytorch.org and the configured conda channels.
+  Details in `references/installation.md`.
 dependencies:
   - bash
   - conda
@@ -130,14 +132,14 @@ and `AH_tokengs_lifting.safetensors` (TokenGS).
   `--offload`) when VRAM < ~16 GB. It offloads the diffusion models while
   lifting runs, so it lowers the lifting peak only; it is a no-op with
   `--skip_gs_lifting`.
-- **HF_TOKEN** — HuggingFace access token. **Not** required for the
+- **HF_TOKEN** — HuggingFace token for gated downloads. **Not** required for the
   `nvidia/asset-harvester` checkpoints, which are public. Required,
   together with accepting the dataset licence, for the gated
   `PhysicalAI-Autonomous-Vehicles-NCore` dataset, and for the optional
   DINOv3, Llama Guard and SAM 3D Body models — DINOv3 needs manual
   approval and its absence aborts `benchmark/install.sh` outright (obtain at
-  <https://huggingface.co/settings/tokens>). A cached `hf auth login`
-  works in place of the environment variable.
+  <https://huggingface.co/settings/tokens>). Logging in once with
+  `hf auth login` works in place of the environment variable.
 
 ## Instructions
 
@@ -205,7 +207,7 @@ isolation.
 ### Example 1 — Smoke-test the install with bundled samples
 
 ```bash
-# from skills/asset-harvester/
+# Step 1, host validation, from skills/asset-harvester/
 python3 scripts/validate_setup.py
 ```
 
@@ -213,6 +215,7 @@ Then, in the Asset Harvester checkout, after `bash setup.sh` and
 `conda activate asset-harvester`:
 
 ```bash
+# Workflow Q: extract gaussians.ply from the bundled samples
 python3 run_inference.py \
     --diffusion_checkpoint checkpoints/AH_multiview_diffusion.safetensors \
     --lifting_checkpoint   checkpoints/AH_tokengs_lifting.safetensors \
@@ -229,6 +232,7 @@ The bundled `data_samples/OOD_images/` already contains tracked `mask.png`
 files, and `image_segment` overwrites masks in place. Segment into a copy:
 
 ```bash
+# Workflow S: mask a staging copy, then extract gaussians.ply
 STAGING=                                 # FILL IN: a staging dir, not data_samples/
 : "${STAGING:?set STAGING}"
 cp -r data_samples/OOD_images/. "$STAGING"/
@@ -250,6 +254,7 @@ See Workflow S in
 ### Example 3 — NCore V4 clip → NuRec-ready external assets
 
 ```bash
+# Workflow N: NCore clip → gaussians.ply per track → NuRec metadata.yaml.
 # Assign real values first. Never paste angle-bracket placeholders into a
 # shell: bash reads them as redirections, so depending on position they either
 # fail to parse outright or silently redirect instead of passing an argument.

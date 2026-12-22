@@ -35,14 +35,22 @@ the install steps leave you *inside* the checkout, so a relative
 `./asset-harvester` will not resolve from there.
 
 ```bash
+# Teardown of an Asset Harvester install. Run only when the user asks for
+# it. It fixes ownership (step 1), removes only the conda envs you list
+# (step 2) and the package caches (step 8), and only lists the other paths.
 # 0. Resolve and sanity-check the checkout, then step outside it
 AH_CHECKOUT=$(cd /path/to/asset-harvester && pwd)   # adjust to your clone
 test -f "$AH_CHECKOUT/run_inference.py" || { echo "not an Asset Harvester checkout: $AH_CHECKOUT"; return 2>/dev/null || exit 1; }
 cd "$AH_CHECKOUT/.."
 
 # 1. Only if a container or another user left root-owned files behind, take
-#    ownership of exactly those entries. Do not chown -R the whole tree: that
-#    would also seize files belonging to collaborators.
+#    ownership of exactly those entries so the user can remove them later.
+#    The root find scans the whole checkout but passes only root-owned entries
+#    to chown. -xdev stops descent into other filesystems (a mount point itself
+#    is still selected), and chown -h changes a symlink, not its target.
+#    Check the checkout path and any mounts inside it before running this. Do
+#    not chown -R the whole tree: that would also seize files belonging to
+#    collaborators.
 if sudo find "$AH_CHECKOUT" -xdev -user root -print -quit | grep -q .; then
     sudo find "$AH_CHECKOUT" -xdev -user root -exec chown -h -- "$(id -u):$(id -g)" {} +
 fi
@@ -62,44 +70,57 @@ done
 #    full precedence chain — Transformers has its own cache/module overrides,
 #    and custom paths using ~ or $VARS are not expanded here. If you set any
 #    of those, check `hf cache scan` (or your own config) before assuming
-#    this removed everything.
+#    this list is complete.
 HF_CACHE="${HF_HUB_CACHE:-${HUGGINGFACE_HUB_CACHE:-${HF_HOME:+$HF_HOME/hub}}}"
 HF_CACHE="${HF_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/huggingface/hub}"
-rm -rf "$AH_CHECKOUT/checkpoints"
-rm -rf "$HF_CACHE/models--nvidia--asset-harvester"
+HF_MODULES="${HF_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/huggingface}/modules/transformers_modules/nvidia"
 
-# 4. NCore sample clips downloaded for the demo (size depends on clips)
-rm -rf "$AH_CHECKOUT/ncore-clips"
-rm -rf "$HF_CACHE/datasets--nvidia--PhysicalAI-Autonomous-Vehicles-NCore"
-
-# 5. Per-sample outputs (gaussians.ply, multiview.mp4, 3d_lifted.mp4, …)
-rm -rf "$AH_CHECKOUT/outputs"
-
+# 3-7. Paths that teardown removes. Steps 3-7 only list them with their
+#      sizes; they delete nothing (see the confirmation rule below the block).
+AH_PATHS=(
+    "$AH_CHECKOUT/checkpoints"                                         # 3. AH checkpoints
+    "$HF_CACHE/models--nvidia--asset-harvester"                        # 3. AH checkpoints (hub cache)
+    "$AH_CHECKOUT/ncore-clips"                                         # 4. NCore sample clips (size depends on clips)
+    "$HF_CACHE/datasets--nvidia--PhysicalAI-Autonomous-Vehicles-NCore" # 4. NCore sample clips (hub cache)
+    "$AH_CHECKOUT/outputs"                                             # 5. Per-sample outputs (gaussians.ply, multiview.mp4, 3d_lifted.mp4, …)
+)
 # 6. OPT-IN: models pulled into the SHARED HuggingFace cache by inference.
 #    These are not exclusive to Asset Harvester — other projects may rely on
-#    them — so removal is deliberate, not automatic. Uncomment what you want.
-# rm -rf "$HF_CACHE/models--nvidia--C-RADIO"
-# rm -rf "$HF_CACHE/models--mit-han-lab--dc-ae-f32c32-sana-1.0-diffusers"
-# rm -rf "$HF_CACHE/models--meta-llama--Llama-Guard-3-11B-Vision"   # only if --enable_image_guard was used
-# HF_MODULES="${HF_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/huggingface}/modules/transformers_modules/nvidia"
-# rm -rf "$HF_MODULES/C-RADIO" "$HF_MODULES/C_hyphen_RADIO"
-
+#    them — so this list starts EMPTY on purpose. Add only what you want gone:
+#      "$HF_CACHE/models--nvidia--C-RADIO"
+#      "$HF_CACHE/models--mit-han-lab--dc-ae-f32c32-sana-1.0-diffusers"
+#      "$HF_CACHE/models--meta-llama--Llama-Guard-3-11B-Vision"   (only if --enable_image_guard was used)
+#      "$HF_MODULES/C-RADIO" "$HF_MODULES/C_hyphen_RADIO"
+AH_SHARED_PATHS=()
 # 7. The clone itself, last (and the pinned-commit gsplat build cache it pulled)
-rm -rf "$AH_CHECKOUT"
+for p in "${AH_PATHS[@]}" "${AH_SHARED_PATHS[@]:-}" "$AH_CHECKOUT"; do
+    [ -n "$p" ] && [ -e "$p" ] && du -sh -- "$p"
+done
 
 # 8. pip + conda caches (only if disk is tight; safe to keep)
 pip cache purge 2>/dev/null || true
 conda clean --all --yes 2>/dev/null || true
 ```
 
+Removing the listed paths cannot be undone. Show the user the exact
+removal command for each path the block printed, with `$AH_CHECKOUT` and
+`$HF_CACHE` expanded, and run it only after the user confirms. Remove
+`$AH_CHECKOUT` last, and leave the step 6 shared-cache models in place
+unless the user added them to `AH_SHARED_PATHS`.
+
 Verify:
 
 ```bash
+# Teardown verification: report anything still present
 for env in "${AH_ENVS[@]:-}"; do
     [ -n "$env" ] || continue
     conda env list | grep -qE "^${env}\\s" && echo "still present: $env"
 done || true
-test -e "$AH_CHECKOUT" && echo "still present: $AH_CHECKOUT" || echo "files: clean"
+left=0
+for p in "${AH_PATHS[@]}" "${AH_SHARED_PATHS[@]:-}" "$AH_CHECKOUT"; do
+    [ -n "$p" ] && [ -e "$p" ] && { echo "still present: $p"; left=1; }
+done
+[ "$left" -eq 0 ] && echo "files: clean"
 ```
 
 Do **not** revoke `HF_TOKEN` as part of teardown unless you suspect

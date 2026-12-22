@@ -86,6 +86,7 @@ AV-object Mask2Former.
 Run via:
 
 ```bash
+# Workflow S mask generation: list image_segment's options before segmenting
 python -m asset_harvester.utils.image_segment --help
 ```
 
